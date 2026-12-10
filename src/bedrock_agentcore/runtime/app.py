@@ -4,6 +4,7 @@ Provides a Starlette-based web server that wraps user functions as HTTP endpoint
 """
 
 import asyncio
+import concurrent.futures
 import contextlib
 import contextvars
 import functools
@@ -140,6 +141,16 @@ def _callable_name(obj: Any) -> str:
     while isinstance(obj, functools.partial):
         obj = obj.func
     return getattr(obj, "__qualname__", None) or type(obj).__qualname__
+
+
+def _run_coroutine_sync(coro: Any) -> Any:
+    """Run ``coro`` to completion from sync code, on a fresh thread if this one already runs a loop."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(contextvars.copy_context().run, asyncio.run, coro).result()
 
 
 def _restore_context(ctx: contextvars.Context) -> None:
@@ -460,7 +471,7 @@ class BedrockAgentCoreApp(Starlette):
         """Decorator to register a custom ping status handler.
 
         Args:
-            func: The function to register as ping status handler
+            func: The function to register as ping status handler. An async handler runs in its own event loop.
 
         Returns:
             The decorated function
@@ -583,6 +594,8 @@ class BedrockAgentCoreApp(Starlette):
         elif self._ping_handler:
             try:
                 result = self._ping_handler()
+                if inspect.iscoroutine(result):
+                    result = _run_coroutine_sync(result)
                 if isinstance(result, str):
                     current_status = PingStatus(result)
                 else:
