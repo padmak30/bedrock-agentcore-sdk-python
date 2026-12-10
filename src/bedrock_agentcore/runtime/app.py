@@ -150,7 +150,7 @@ def _run_coroutine_sync(coro: Any) -> Any:
     except RuntimeError:
         return asyncio.run(coro)
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, coro).result()
+        return pool.submit(contextvars.copy_context().run, asyncio.run, coro).result()
 
 
 def _restore_context(ctx: contextvars.Context) -> None:
@@ -471,7 +471,7 @@ class BedrockAgentCoreApp(Starlette):
         """Decorator to register a custom ping status handler.
 
         Args:
-            func: The function to register as ping status handler; may be sync or async
+            func: The function to register as ping status handler. An async handler runs in its own event loop.
 
         Returns:
             The decorated function

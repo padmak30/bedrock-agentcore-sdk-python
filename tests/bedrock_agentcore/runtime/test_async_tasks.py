@@ -1,6 +1,7 @@
 """Tests for async task management and ping status functionality."""
 
 import asyncio
+import contextvars
 import time
 
 import pytest
@@ -225,9 +226,12 @@ class TestPingStatusLogic:
         """An async ping handler also works when the status is read from a running event loop."""
         app = BedrockAgentCoreApp()
 
+        request_id = contextvars.ContextVar("request_id", default="unset")
+        request_id.set("req-1")
+
         @app.ping
         async def custom_status():
-            return "HealthyBusy"
+            return "HealthyBusy" if request_id.get() == "req-1" else "Healthy"
 
         assert app.get_current_ping_status() == PingStatus.HEALTHY_BUSY
 
