@@ -4,6 +4,7 @@ import asyncio
 import time
 
 import pytest
+from starlette.testclient import TestClient
 
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from bedrock_agentcore.runtime.models import PingStatus
@@ -190,6 +191,44 @@ class TestPingStatusLogic:
 
         # Add active task, should still work
         app._active_tasks[1] = {"name": "test_task", "start_time": time.time()}
+        assert app.get_current_ping_status() == PingStatus.HEALTHY_BUSY
+
+    def test_async_custom_ping_handler_is_awaited(self):
+        """An async ping handler is awaited and its status served on GET /ping."""
+        app = BedrockAgentCoreApp()
+
+        @app.ping
+        async def custom_status():
+            await asyncio.sleep(0)
+            return PingStatus.HEALTHY_BUSY
+
+        response = TestClient(app).get("/ping")
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "HealthyBusy"
+
+    def test_async_custom_ping_handler_exception_falls_back(self):
+        """A raising async ping handler falls back to the automatic status."""
+        app = BedrockAgentCoreApp()
+
+        @app.ping
+        async def failing_status():
+            raise RuntimeError("Custom handler failed")
+
+        client = TestClient(app)
+        assert client.get("/ping").json()["status"] == "Healthy"
+
+        app._active_tasks[1] = {"name": "test_task", "start_time": time.time()}
+        assert client.get("/ping").json()["status"] == "HealthyBusy"
+
+    async def test_async_custom_ping_handler_inside_running_loop(self):
+        """An async ping handler also works when the status is read from a running event loop."""
+        app = BedrockAgentCoreApp()
+
+        @app.ping
+        async def custom_status():
+            return "HealthyBusy"
+
         assert app.get_current_ping_status() == PingStatus.HEALTHY_BUSY
 
     def test_forced_ping_status(self):
