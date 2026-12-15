@@ -239,6 +239,8 @@ cd conformance/runners/ts && AWS_REGION=us-west-2 npx tsx live.ts    # needs Eva
 
 Each prints one PASS or FAIL line per step and exits non-zero on a failure.
 
+The fixture is a full Strands agent trace (agent, cycle, chat, tool, chat). The service rejects spans with no agent-invocation span (`ValidationException: Provided input has no spans to evaluate`), which a chat and tool span alone don't satisfy.
+
 Rules:
 - **Opt-in only.** It never runs in CI or in the shared-test runners, and it doesn't need the factory.
 - **No resources.** It reads one built-in evaluator and makes one `Evaluate` call, which runs one model-based evaluation. It creates, changes and deletes nothing.

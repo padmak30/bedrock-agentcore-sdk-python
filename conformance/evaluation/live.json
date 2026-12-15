@@ -1,18 +1,95 @@
 {
- "$comment": "Live smoke test (conformance/README.md, 'Live smoke test'). Each runner shifts the span timestamps so the earliest start is a few seconds ago, and replaces \"$sessionId\" with a generated session id.",
+ "$comment": "Live smoke test (conformance/README.md, 'Live smoke test'): a full Strands agent trace (the adot test A22's spans, with session.id, gen_ai.system and gen_ai.agent.name as Strands sets them). Each runner shifts the span timestamps so the earliest start is a few seconds ago, and replaces \"$sessionId\" with a generated session id.",
  "evaluatorId": "Builtin.Helpfulness",
  "missingEvaluatorId": "Builtin.LiveSmokeTestDoesNotExist",
  "agentId": "live-smoke",
  "spans": [
   {
-   "name": "chat",
+   "name": "invoke_agent weather-agent",
    "context": {
     "traceId": "5b8efff798038103d269b633813fc60c",
-    "spanId": "a1b2c3d4e5f60718",
+    "spanId": "f000000000000001",
+    "traceFlags": 1
+   },
+   "parent": null,
+   "kind": "INTERNAL",
+   "status": {
+    "code": "UNSET"
+   },
+   "startTimeUnixNano": 1765000000123456789,
+   "endTimeUnixNano": 1765000002623456789,
+   "attributes": {
+    "gen_ai.operation.name": "invoke_agent",
+    "session.id": "$sessionId",
+    "gen_ai.system": "strands-agents",
+    "gen_ai.agent.name": "weather-agent"
+   },
+   "events": [
+    {
+     "name": "gen_ai.user.message",
+     "attributes": {
+      "content": "weather?"
+     }
+    },
+    {
+     "name": "gen_ai.choice",
+     "attributes": {
+      "message": "Sunny, 18C",
+      "finish_reason": "end_turn"
+     }
+    }
+   ],
+   "resource": {
+    "attributes": {
+     "service.name": "weather-agent",
+     "cloud.region": "us-west-2"
+    }
+   },
+   "scope": {
+    "name": "strands.telemetry.tracer",
+    "version": "1.12.0"
+   }
+  },
+  {
+   "name": "execute_event_loop_cycle",
+   "context": {
+    "traceId": "5b8efff798038103d269b633813fc60c",
+    "spanId": "f000000000000002",
     "traceFlags": 1
    },
    "parent": {
-    "spanId": "eee19b7ec3c1b174"
+    "spanId": "f000000000000001"
+   },
+   "kind": "INTERNAL",
+   "status": {
+    "code": "UNSET"
+   },
+   "startTimeUnixNano": 1765000000123456789,
+   "endTimeUnixNano": 1765000002623456789,
+   "attributes": {
+    "session.id": "$sessionId"
+   },
+   "events": [],
+   "resource": {
+    "attributes": {
+     "service.name": "weather-agent",
+     "cloud.region": "us-west-2"
+    }
+   },
+   "scope": {
+    "name": "strands.telemetry.tracer",
+    "version": "1.12.0"
+   }
+  },
+  {
+   "name": "chat",
+   "context": {
+    "traceId": "5b8efff798038103d269b633813fc60c",
+    "spanId": "f000000000000003",
+    "traceFlags": 1
+   },
+   "parent": {
+    "spanId": "f000000000000002"
    },
    "kind": "INTERNAL",
    "status": {
@@ -32,14 +109,14 @@
     {
      "name": "gen_ai.user.message",
      "attributes": {
-      "content": "[{\"text\": \"Weather in Seattle?\"}]"
+      "content": "weather?"
      }
     },
     {
      "name": "gen_ai.choice",
      "attributes": {
-      "message": "[{\"text\": \"Sunny, 18C.\"}]",
-      "finish_reason": "end_turn"
+      "message": "",
+      "finish_reason": "tool_use"
      }
     }
    ],
@@ -58,11 +135,11 @@
    "name": "execute_tool get_weather",
    "context": {
     "traceId": "5b8efff798038103d269b633813fc60c",
-    "spanId": "b1b2c3d4e5f60718",
+    "spanId": "f000000000000004",
     "traceFlags": 1
    },
    "parent": {
-    "spanId": "eee19b7ec3c1b174"
+    "spanId": "f000000000000002"
    },
    "kind": "INTERNAL",
    "status": {
@@ -80,16 +157,77 @@
     {
      "name": "gen_ai.tool.message",
      "attributes": {
-      "content": "{\"city\": \"Seattle\"}",
-      "id": "tooluse_abc",
-      "role": "tool"
+      "content": "{\"city\":\"Seattle\"}",
+      "id": "tooluse_abc"
      }
     },
     {
      "name": "gen_ai.choice",
      "attributes": {
-      "message": "[{\"text\": \"18C\"}]",
+      "message": "18C",
       "id": "tooluse_abc"
+     }
+    }
+   ],
+   "resource": {
+    "attributes": {
+     "service.name": "weather-agent",
+     "cloud.region": "us-west-2"
+    }
+   },
+   "scope": {
+    "name": "strands.telemetry.tracer",
+    "version": "1.12.0"
+   }
+  },
+  {
+   "name": "chat",
+   "context": {
+    "traceId": "5b8efff798038103d269b633813fc60c",
+    "spanId": "f000000000000005",
+    "traceFlags": 1
+   },
+   "parent": {
+    "spanId": "f000000000000002"
+   },
+   "kind": "INTERNAL",
+   "status": {
+    "code": "UNSET"
+   },
+   "startTimeUnixNano": 1765000003123456789,
+   "endTimeUnixNano": 1765000005623456789,
+   "attributes": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.system": "strands-agents",
+    "gen_ai.request.model": "us.anthropic.claude-sonnet-4-5",
+    "gen_ai.usage.input_tokens": 1520,
+    "gen_ai.usage.output_tokens": 230,
+    "session.id": "$sessionId"
+   },
+   "events": [
+    {
+     "name": "gen_ai.user.message",
+     "attributes": {
+      "content": "weather?"
+     }
+    },
+    {
+     "name": "gen_ai.assistant.message",
+     "attributes": {
+      "content": "calling tool"
+     }
+    },
+    {
+     "name": "gen_ai.tool.message",
+     "attributes": {
+      "content": "18C"
+     }
+    },
+    {
+     "name": "gen_ai.choice",
+     "attributes": {
+      "message": "Sunny, 18C",
+      "finish_reason": "end_turn"
      }
     }
    ],
