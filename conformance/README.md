@@ -221,7 +221,31 @@ How it works:
 - **Dates.** ISO strings in fake responses become `Date`; `Date` in recorded calls and results is written back as second-precision ISO.
 - **Changing it.** The runner is test infrastructure: change it only together with the spec or `tools/fakes.py`, never to make an SDK pass.
 
-## Rules
+## Live smoke test
+
+The shared tests run against fakes, so they can't catch a request the real service rejects. The live smoke test sends a few real calls with the credentials in your environment:
+
+| Step | What it checks |
+|---|---|
+| L1 | `EvaluationClient.run` on the spans in `evaluation/live.json`, converted with the SDK's converter and passed through an injected span collector. The real `GetEvaluator` returns a known level, and the real `Evaluate` accepts the planned request (19-digit timestamps included) and returns results with a `value` or `label` and no `errorCode` |
+| L2 | `GetEvaluator` for a missing built-in evaluator raises `ServiceError` with code `ResourceNotFoundException` |
+
+Run it:
+
+```bash
+cd python-sdk && AWS_REGION=us-west-2 uv run python ../conformance/runners/python/live.py
+cd conformance/runners/ts && AWS_REGION=us-west-2 npx tsx live.ts    # needs EvaluationClient (TS issue 3)
+```
+
+Each prints one PASS or FAIL line per step and exits non-zero on a failure.
+
+Rules:
+- **Opt-in only.** It never runs in CI or in the shared-test runners, and it doesn't need the factory.
+- **No resources.** It reads one built-in evaluator and makes one `Evaluate` call, which runs one model-based evaluation. It creates, changes and deletes nothing.
+- **Least privilege.** The caller needs only `bedrock-agentcore:GetEvaluator` and `bedrock-agentcore:Evaluate`; check the action names in the Service Authorization Reference.
+- **No secrets in output.** Credentials come from the standard AWS chain. The runners print ids, levels, scores and error codes, never credentials or the evaluator's explanation text.
+- **When to run it:** after a change to an SDK's AWS wiring, request building or service-error mapping, and before merging an SDK's Evaluation work into `main`. Paste the summary line in the PR.
+
 
 - Don't edit a test to make an SDK pass. Change the spec first, with a decision, then the test.
 - To change behaviour:
