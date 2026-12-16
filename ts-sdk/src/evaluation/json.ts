@@ -2,7 +2,7 @@
  * JSON parsing that keeps u64 values exact (spec/evaluation/README.md, Integers).
  */
 
-import { isInteger, isSafeNumber, parse } from 'lossless-json'
+import { isInteger, isSafeNumber, parse, stringify } from 'lossless-json'
 
 import type { Json } from './types.js'
 
@@ -19,4 +19,14 @@ export function parseJson(text: string): Json {
 
 function parseNumber(value: string): number | bigint {
   return isInteger(value) && !isSafeNumber(value) ? BigInt(value) : Number(value)
+}
+
+/**
+ * Writes a value as compact JSON text, with `bigint` values as their exact digits (spec/evaluation/README.md, JSON text).
+ *
+ * @param value - Value to write
+ * @returns Its JSON text
+ */
+export function jsonText(value: Json): string {
+  return stringify(value) as string
 }
